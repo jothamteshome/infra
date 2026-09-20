@@ -1,7 +1,7 @@
 ## Minecraft Server Container
 # --- Server type + version ---
 VERSION=26.1.2
-FABRIC_LOADER_VERSION=0.19.3
+FABRIC_LOADER_VERSION=0.19.5
 EULA=TRUE
 TYPE=FABRIC
 
