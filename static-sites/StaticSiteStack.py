@@ -133,10 +133,12 @@ class StaticSiteStack(Stack):
             ]
         )
 
+        # ListBucket makes S3 answer 404 (not 403) for missing paths, so the 404 -> /index.html
+        # error response above serves SPA deep links such as /room/<id>
         bucket.add_to_resource_policy(
             iam.PolicyStatement(
-                actions=["s3:GetObject"],
-                resources=[bucket.arn_for_objects('*')],
+                actions=["s3:GetObject", "s3:ListBucket"],
+                resources=[bucket.arn_for_objects('*'), bucket.bucket_arn],
                 principals=[iam.ServicePrincipal("cloudfront.amazonaws.com")],
                 conditions={
                     "StringEquals" : {
