@@ -41,7 +41,8 @@ jobs:
             "git -C /opt/infra fetch origin main",
             "git -C /opt/infra reset --hard origin/main",
             "bash /opt/infra/compose/monobox/scripts/setup-instance.sh",
-            "bash -c \". /etc/profile.d/init-env.sh && cd /opt/infra/compose/monobox && docker compose up -d && docker image prune -f\""
+            "bash -c \". /etc/profile.d/init-env.sh && cd /opt/infra/compose/monobox && docker compose up -d && docker image prune -f\"",
+            "docker exec nginx nginx -t && docker exec nginx nginx -s reload"
           ]}' \
           --comment "Deploy monobox infra" \
           --query "Command.CommandId" \
