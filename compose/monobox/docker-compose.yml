@@ -100,7 +100,9 @@ services:
 
 volumes:
   postgres_data:
+    name: postgres_data
   whymighta_api_data:
+    name: whymighta_api_data
 
 networks:
   default:
