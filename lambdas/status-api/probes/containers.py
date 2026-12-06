@@ -5,7 +5,6 @@ import aioboto3
 # same-named containers (nginx, postgres)
 INSTANCES = {
     "monobox":            "i-08461c01c168b4883",
-    "perpetual-app-host": "i-0ba2a719db973d795",
 }
 REGION = "us-east-1"
 
@@ -49,7 +48,8 @@ async def get_container_stats() -> dict:
             containers[instance] = {"online": False, "status": result["error"]}
             continue
         for name, stats in result.items():
-            containers[f"{instance}/{name}"] = stats
+            container_name = f"{instance}/{name}" if len(INSTANCES) > 1 else name 
+            containers[container_name] = stats
 
     return containers
 

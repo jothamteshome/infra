@@ -171,10 +171,9 @@ ln -sf "$SERVER_DIR/.env.mc" "$SHARED_DIR/.env.mc"
 
 # ---------------------------------------------------------------
 # 7. /etc/profile.d/init-env.sh
-#    Same pattern as perpetual-app-host's init-env.sh — auto-loaded
-#    on login shells, and sourced by the idle-shutdown systemd service
-#    before it runs. Fetches secrets from SSM dynamically at source
-#    time. SERVER_TYPE and AWS_REGION are non-secret and baked in here
+#    Auto-loaded on login shells, and sourced by the idle-shutdown 
+#    systemd service before it runs. Fetches secrets from SSM dynamically 
+#    at source time. SERVER_TYPE and AWS_REGION are non-secret and baked in here
 #    as literals at write time.
 # ---------------------------------------------------------------
 log "=== Writing /etc/profile.d/init-env.sh ==="
