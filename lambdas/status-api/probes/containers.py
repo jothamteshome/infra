@@ -1,8 +1,13 @@
 import asyncio
 import aioboto3
 
-INSTANCE_ID = "i-0ba2a719db973d795"
-REGION      = "us-east-1"
+# Containers are reported as "<instance>/<container>", since both instances run
+# same-named containers (nginx, postgres)
+INSTANCES = {
+    "monobox":            "i-08461c01c168b4883",
+    "perpetual-app-host": "i-0ba2a719db973d795",
+}
+REGION = "us-east-1"
 
 EXCLUDED_CONTAINERS = {"db-init"}
 
@@ -25,23 +30,42 @@ DOCKER_PS_CMD = "docker ps -a --format '{{.Names}}|{{.Status}}'"
 
 async def get_container_stats() -> dict:
     """
-    Fetches per-container CPU and memory stats from the EC2 instance
+    Fetches per-container CPU and memory stats from every instance in INSTANCES
     via SSM Run Command. Read-only — does not affect running containers.
-    Falls back gracefully if SSM fails for any reason.
+    An instance that can't be read shows as one offline entry named after it.
     """
     session = aioboto3.Session()
     try:
         async with session.client("ssm", region_name=REGION) as ssm:
-            stats_id, inspect_id, ps_id = await asyncio.gather(
-                _send_command(ssm, DOCKER_STATS_CMD),
-                _send_command(ssm, DOCKER_INSPECT_CMD),
-                _send_command(ssm, DOCKER_PS_CMD),
+            results = await asyncio.gather(
+                *[_get_instance_stats(ssm, instance_id) for instance_id in INSTANCES.values()]
             )
-            stats_out, inspect_out, ps_out = await asyncio.gather(
-                _poll_command(ssm, stats_id),
-                _poll_command(ssm, inspect_id),
-                _poll_command(ssm, ps_id),
-            )
+    except Exception as e:
+        return {"error": str(e)}
+
+    containers = {}
+    for instance, result in zip(INSTANCES, results):
+        if "error" in result:
+            containers[instance] = {"online": False, "status": result["error"]}
+            continue
+        for name, stats in result.items():
+            containers[f"{instance}/{name}"] = stats
+
+    return containers
+
+
+async def _get_instance_stats(ssm, instance_id: str) -> dict:
+    try:
+        stats_id, inspect_id, ps_id = await asyncio.gather(
+            _send_command(ssm, instance_id, DOCKER_STATS_CMD),
+            _send_command(ssm, instance_id, DOCKER_INSPECT_CMD),
+            _send_command(ssm, instance_id, DOCKER_PS_CMD),
+        )
+        stats_out, inspect_out, ps_out = await asyncio.gather(
+            _poll_command(ssm, instance_id, stats_id),
+            _poll_command(ssm, instance_id, inspect_id),
+            _poll_command(ssm, instance_id, ps_id),
+        )
 
         if stats_out["Status"] != "Success":
             return {"error": f"SSM stats status: {stats_out['Status']}"}
@@ -58,23 +82,23 @@ async def get_container_stats() -> dict:
 
     except Exception as e:
         return {"error": str(e)}
-    
 
-async def _send_command(ssm, command: str) -> str:
+
+async def _send_command(ssm, instance_id: str, command: str) -> str:
     resp = await ssm.send_command(
-        InstanceIds=[INSTANCE_ID],
+        InstanceIds=[instance_id],
         DocumentName="AWS-RunShellScript",
         Parameters={"commands": [command]},
     )
     return resp["Command"]["CommandId"]
 
 
-async def _poll_command(ssm, command_id: str) -> dict:
+async def _poll_command(ssm, instance_id: str, command_id: str) -> dict:
     for _ in range(SSM_MAX_POLLS):
         await asyncio.sleep(SSM_POLL_INTERVAL_S)
         result = await ssm.get_command_invocation(
             CommandId=command_id,
-            InstanceId=INSTANCE_ID,
+            InstanceId=instance_id,
         )
         if result["Status"] in ("Success", "Failed", "Cancelled", "TimedOut"):
             return result
