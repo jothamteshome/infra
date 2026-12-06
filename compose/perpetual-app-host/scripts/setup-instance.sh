@@ -55,12 +55,6 @@ fi
 (crontab -l 2>/dev/null | grep -v certbot; echo "0 3 * * * docker stop nginx && certbot renew --quiet ; docker start nginx") | crontab -
 echo "Certbot renewal cron set"
 
-# Set up DB backup cron if not already present
-if ! crontab -l 2>/dev/null | grep -q backup-db; then
-    (crontab -l 2>/dev/null; echo "0 2 * * * bash /opt/infra/compose/perpetual-app-host/scripts/backup-db.sh >> /var/log/db-backup.log 2>&1") | crontab -
-    echo "DB backup cron added"
-fi
-
 echo "=== Writing /etc/profile.d/init-env.sh ==="
 cat > /etc/profile.d/init-env.sh <<'EOF'
 #!/bin/bash
@@ -70,23 +64,6 @@ cat > /etc/profile.d/init-env.sh <<'EOF'
 echo "Fetching shared infrastructure environment variables from AWS SSM..."
 export POSTGRES_USER=$(aws ssm get-parameter --name "/perpetual-app-host/db/username" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 export POSTGRES_PASSWORD=$(aws ssm get-parameter --name "/perpetual-app-host/db/password" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-
-
-# whymighta
-echo "Fetching whymighta environment variables from AWS SSM..."
-export WHYMIGHTA_DB_USERNAME=$(aws ssm get-parameter --name "/whymighta/db/username" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_DB_PASSWORD=$(aws ssm get-parameter --name "/whymighta/db/password" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_DB_HOST=$(aws ssm get-parameter --name "/whymighta/db/host" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_DB_PORT=$(aws ssm get-parameter --name "/whymighta/db/port" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_DB_DATABASE=$(aws ssm get-parameter --name "/whymighta/db/database" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_OPENAI_API_KEY=$(aws ssm get-parameter --name "/whymighta/api/openai/key" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_ANTHROPIC_API_KEY=$(aws ssm get-parameter --name "/whymighta/api/anthropic/key" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_OPENAI_MODEL=$(aws ssm get-parameter --name "/whymighta/llm/openai/model" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_ANTHROPIC_MODEL=$(aws ssm get-parameter --name "/whymighta/llm/anthropic/model" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_WEATHER_API_KEY=$(aws ssm get-parameter --name "/whymighta/api/weather/key" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_DISCORD_TOKEN=$(aws ssm get-parameter --name "/whymighta/discord/token" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WHYMIGHTA_MINECRAFT_API_TOKEN=$(aws ssm get-parameter --name "/minecraft/api-secret" --with-decryption --query "Parameter.Value" --output text --region us-east-2 2>/dev/null)
-export WHYMIGHTA_MINECRAFT_API_URL=$(aws ssm get-parameter --name "/whymighta/api/minecraft/url" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 
 
 # watch-together

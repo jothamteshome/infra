@@ -1,88 +1,4 @@
 services:
-  postgres:
-    container_name: postgres
-    image: postgres:18-alpine
-    restart: always
-    deploy:
-      resources:
-        limits:
-          memory: 256m
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
-      interval: 5s
-      retries: 5
-
-  db-init:
-    container_name: db-init
-    image: postgres:18-alpine
-    restart: "no"
-    deploy:
-      resources:
-        limits:
-          memory: 64m
-    logging:
-      driver: json-file
-      options:
-        max-size: "1m"
-        max-file: "1"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      - PGPASSWORD=${POSTGRES_PASSWORD}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "CREATE USER \"$WHYMIGHTA_DB_USERNAME\" WITH PASSWORD '$WHYMIGHTA_DB_PASSWORD';" || true
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE \"$WHYMIGHTA_DB_DATABASE\" OWNER \"$WHYMIGHTA_DB_USERNAME\";" || true
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "GRANT ALL PRIVILEGES ON DATABASE \"$WHYMIGHTA_DB_DATABASE\" TO \"$WHYMIGHTA_DB_USERNAME\";" || true
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"$WHYMIGHTA_DB_DATABASE\" OWNER TO \"$WHYMIGHTA_DB_USERNAME\";" || true
-
-  whymighta:
-    container_name: whymighta
-    image: ghcr.io/jothamteshome/whymighta:latest
-    restart: always
-    deploy:
-      resources:
-        limits:
-          memory: 256m
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    environment:
-      - ENV=production
-      - AWS_REGION=us-east-1
-      - DB_USERNAME=${WHYMIGHTA_DB_USERNAME}
-      - DB_PASSWORD=${WHYMIGHTA_DB_PASSWORD}
-      - DB_HOST=${WHYMIGHTA_DB_HOST}
-      - DB_PORT=${WHYMIGHTA_DB_PORT}
-      - DB_DATABASE=${WHYMIGHTA_DB_DATABASE}
-      - OPENAI_API_KEY=${WHYMIGHTA_OPENAI_API_KEY}
-      - ANTHROPIC_API_KEY=${WHYMIGHTA_ANTHROPIC_API_KEY}
-      - OPENAI_MODEL=${WHYMIGHTA_OPENAI_MODEL}
-      - ANTHROPIC_MODEL=${WHYMIGHTA_ANTHROPIC_MODEL}
-      - WEATHER_API_KEY=${WHYMIGHTA_WEATHER_API_KEY}
-      - DISCORD_TOKEN=${WHYMIGHTA_DISCORD_TOKEN}
-      - MINECRAFT_API_TOKEN=${WHYMIGHTA_MINECRAFT_API_TOKEN}
-      - MINECRAFT_API_URL=${WHYMIGHTA_MINECRAFT_API_URL}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      db-init:
-        condition: service_completed_successfully
-
   watch-together:
     container_name: watch-together
     image: ghcr.io/jothamteshome/watch-together-backend:latest
@@ -127,9 +43,6 @@ services:
       watch-together:
         condition: service_healthy
 
-
-volumes:
-  postgres_data:
 
 networks:
   default:
