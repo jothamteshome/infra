@@ -1,0 +1,107 @@
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:18-alpine
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      retries: 5
+
+  db-init:
+    container_name: db-init
+    image: postgres:18-alpine
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - PGPASSWORD=${POSTGRES_PASSWORD}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "CREATE USER \"$WHYMIGHTA_BOT_DB_USERNAME\" WITH PASSWORD '$WHYMIGHTA_BOT_DB_PASSWORD';" || true
+        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE \"$WHYMIGHTA_BOT_DB_DATABASE\" OWNER \"$WHYMIGHTA_BOT_DB_USERNAME\";" || true
+        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "GRANT ALL PRIVILEGES ON DATABASE \"$WHYMIGHTA_BOT_DB_DATABASE\" TO \"$WHYMIGHTA_BOT_DB_USERNAME\";" || true
+        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"$WHYMIGHTA_BOT_DB_DATABASE\" OWNER TO \"$WHYMIGHTA_BOT_DB_USERNAME\";" || true
+
+
+  whymighta-api:
+    container_name: whymighta-api
+    image: ghcr.io/jothamteshome/whymighta-api:latest
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      - ENV=production
+      - DATA_DIR=/data
+      - CORS_ORIGINS=${WHYMIGHTA_API_CORS_ORIGINS}
+      - SECRET_SANTA_ADMIN_KEY=${WHYMIGHTA_API_SECRET_SANTA_ADMIN_KEY}
+      - SECRET_SANTA_JOIN_CODE=${WHYMIGHTA_API_SECRET_SANTA_JOIN_CODE}
+      - SECRET_SANTA_STATE_KEY=${WHYMIGHTA_API_SECRET_SANTA_STATE_KEY}
+    volumes:
+      - whymighta_api_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+  
+  nginx:
+    container_name: nginx
+    image: nginx:alpine
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+
+
+volumes:
+  postgres_data:
+  whymighta_api_data:
+
+networks:
+  default:
+    name: monobox

@@ -35,17 +35,6 @@ else
     echo "Certbot already installed, skipping"
 fi
 
-echo "=== Disabling systemd-resolved stub listener (frees port 53 for PiHole) ==="
-if [ ! -f /etc/systemd/resolved.conf.d/no-stub.conf ]; then
-    mkdir -p /etc/systemd/resolved.conf.d
-    printf "[Resolve]\nDNSStubListener=no\n" > /etc/systemd/resolved.conf.d/no-stub.conf
-    rm -f /etc/resolv.conf
-    ln -s /run/systemd/resolve/resolv.conf /etc/resolv.conf
-    systemctl restart systemd-resolved
-    echo "Stub listener disabled"
-else
-    echo "Stub listener already disabled, skipping"
-fi
 
 echo "=== Configuring swap (1GB) ==="
 if [ ! -f /swapfile ]; then
@@ -61,14 +50,6 @@ else
     echo "Swap already configured, skipping"
 fi
 
-echo "=== Loading WireGuard kernel module ==="
-if ! lsmod | grep -q wireguard; then
-    modprobe wireguard
-fi
-if ! grep -q wireguard /etc/modules-load.d/wireguard.conf 2>/dev/null; then
-    echo wireguard > /etc/modules-load.d/wireguard.conf
-fi
-echo "WireGuard kernel module loaded and configured for boot"
 
 # Set up certbot auto-renewal cron if not already present
 (crontab -l 2>/dev/null | grep -v certbot; echo "0 3 * * * docker stop nginx && certbot renew --quiet ; docker start nginx") | crontab -
@@ -90,6 +71,7 @@ echo "Fetching shared infrastructure environment variables from AWS SSM..."
 export POSTGRES_USER=$(aws ssm get-parameter --name "/perpetual-app-host/db/username" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 export POSTGRES_PASSWORD=$(aws ssm get-parameter --name "/perpetual-app-host/db/password" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 
+
 # whymighta
 echo "Fetching whymighta environment variables from AWS SSM..."
 export WHYMIGHTA_DB_USERNAME=$(aws ssm get-parameter --name "/whymighta/db/username" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
@@ -106,19 +88,12 @@ export WHYMIGHTA_DISCORD_TOKEN=$(aws ssm get-parameter --name "/whymighta/discor
 export WHYMIGHTA_MINECRAFT_API_TOKEN=$(aws ssm get-parameter --name "/minecraft/api-secret" --with-decryption --query "Parameter.Value" --output text --region us-east-2 2>/dev/null)
 export WHYMIGHTA_MINECRAFT_API_URL=$(aws ssm get-parameter --name "/whymighta/api/minecraft/url" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 
+
 # watch-together
 echo "Fetching Watch Together environment variables from AWS SSM..."
 export WATCH_TOGETHER_BACKEND_PORT=$(aws ssm get-parameter --name "/watch-together/backend/port" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 export WATCH_TOGETHER_YOUTUBE_API_KEY=$(aws ssm get-parameter --name "/watch-together/backend/youtube/api/key" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 
-# pihole
-echo "Fetching PiHole environment variables from AWS SSM..."
-export PIHOLE_WEBPASSWORD=$(aws ssm get-parameter --name "/perpetual-app-host/pihole/webpassword" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-
-# wireguard
-echo "Fetching WireGuard environment variables from AWS SSM..."
-export WIREGUARD_SERVERURL=$(aws ssm get-parameter --name "/perpetual-app-host/wireguard/serverurl" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
-export WIREGUARD_PEERS=$(aws ssm get-parameter --name "/perpetual-app-host/wireguard/peers" --with-decryption --query "Parameter.Value" --output text --region us-east-1 2>/dev/null)
 
 echo "All environment variables loaded from SSM!"
 EOF
@@ -147,15 +122,6 @@ systemctl enable perpetual-app-host.service
 
 echo "=== Starting services ==="
 systemctl start perpetual-app-host.service
-
-echo "=== Waiting for PiHole to be ready ==="
-until docker exec pihole pihole status 2>/dev/null | grep -q "FTL is listening"; do
-    echo "Waiting for PiHole FTL..."
-    sleep 5
-done
-echo "=== Running PiHole gravity update ==="
-docker exec pihole pihole -g
-echo "PiHole gravity update complete"
 
 echo "=== Done ==="
 echo "Run 'certbot certonly --nginx -d yourdomain.com' to issue SSL certificates"

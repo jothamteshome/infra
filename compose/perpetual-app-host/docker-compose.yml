@@ -127,78 +127,9 @@ services:
       watch-together:
         condition: service_healthy
 
-  pihole:
-    container_name: pihole
-    image: mpgirro/pihole-unbound:latest
-    restart: always
-    deploy:
-      resources:
-        limits:
-          memory: 256m
-    environment:
-      - TZ=America/New_York
-      - FTLCONF_webserver_api_password=${PIHOLE_WEBPASSWORD}
-      - FTLCONF_LOCAL_IPV4=10.13.13.100
-      - FTLCONF_dns_upstreams=127.0.0.1#5335
-      - DNSSEC=true
-      - DNSMASQ_LISTENING=all
-    ports:
-      - "53:53/tcp"
-      - "53:53/udp"
-    volumes:
-      - pihole_data:/etc/pihole
-      - pihole_dnsmasq:/etc/dnsmasq.d
-    networks:
-      default:
-        ipv4_address: 10.13.13.100
-    dns:
-      - 127.0.0.1
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-  
-  wireguard:
-    container_name: wireguard
-    image: linuxserver/wireguard:latest
-    restart: always
-    deploy:
-      resources:
-        limits:
-          memory: 64m
-    cap_add:
-      - NET_ADMIN
-      - SYS_MODULE
-    sysctls:
-      - net.ipv4.conf.all.src_valid_mark=1
-      - net.ipv4.ip_forward=1
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=America/New_York
-      - SERVERURL=${WIREGUARD_SERVERURL}
-      - SERVERPORT=51820
-      - PEERS=${WIREGUARD_PEERS}
-      - PEERDNS=10.13.13.100
-      - INTERNAL_SUBNET=10.13.13.0
-      - ALLOWEDIPS=10.13.13.0/24
-    volumes:
-      - wireguard_config:/config
-      - /lib/modules:/lib/modules:ro
-    ports:
-      - "51820:51820/udp"
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
 
 volumes:
   postgres_data:
-  pihole_data:
-  pihole_dnsmasq:
-  wireguard_config:
 
 networks:
   default:

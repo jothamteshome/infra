@@ -30,9 +30,6 @@ jobs:
       run: |
         aws ssm put-parameter --name "/perpetual-app-host/db/username" --value "${{ secrets.PERPETUAL_APP_HOST_POSTGRES_USER }}" --type "String" --overwrite
         aws ssm put-parameter --name "/perpetual-app-host/db/password" --value "${{ secrets.PERPETUAL_APP_HOST_POSTGRES_PASSWORD }}" --type "SecureString" --overwrite
-        aws ssm put-parameter --name "/perpetual-app-host/pihole/webpassword" --value "${{ secrets.PERPETUAL_APP_HOST_PIHOLE_WEBPASSWORD }}" --type "SecureString" --overwrite
-        aws ssm put-parameter --name "/perpetual-app-host/wireguard/serverurl" --value "${{ secrets.PERPETUAL_APP_HOST_WIREGUARD_SERVERURL }}" --type "String" --overwrite
-        aws ssm put-parameter --name "/perpetual-app-host/wireguard/peers" --value "${{ secrets.PERPETUAL_APP_HOST_WIREGUARD_PEERS }}" --type "String" --overwrite
 
     - name: Deploy on EC2
       run: |
