@@ -11,6 +11,10 @@ on:
         required: false
         type: string
         default: ''
+      content_security_policy:
+        required: false
+        type: string
+        default: ''
     secrets:
       AWS_STATIC_SITE_ROLE_TO_ASSUME:
         required: true
@@ -83,6 +87,7 @@ jobs:
           HOSTED_ZONE_NAME: ${{ secrets.HOSTED_ZONE_NAME }}
           HOSTED_ZONE_ID: ${{ secrets.HOSTED_ZONE_ID }}
           DOMAIN_NAME: ${{ secrets.DOMAIN_NAME }}
+          CONTENT_SECURITY_POLICY: ${{ inputs.content_security_policy }}
         run: cdk deploy --app "python3 app.py" --context repo_name="$FORMATTED_REPO_NAME" --require-approval never
       
       - name: Get Bucket Name & CloudFront ID

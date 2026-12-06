@@ -24,6 +24,7 @@ class StaticSiteStack(Stack):
             hosted_zone_name: str, 
             hosted_zone_id: str, 
             domain_name: Optional[str]=None,
+            content_security_policy: Optional[str]=None,
             **kwargs
             ) -> None:
         
@@ -73,6 +74,42 @@ class StaticSiteStack(Stack):
         )
 
 
+        # Security headers added to every response (CSP only when the site provides one)
+        security_headers = cloudfront.ResponseHeadersPolicy(
+            self,
+            "SecurityHeaders",
+            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
+                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
+                    access_control_max_age=Duration.days(365),
+                    include_subdomains=True,
+                    override=True
+                ),
+                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
+                frame_options=cloudfront.ResponseHeadersFrameOptions(
+                    frame_option=cloudfront.HeadersFrameOption.DENY,
+                    override=True
+                ),
+                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
+                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+                    override=True
+                ),
+                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
+                    content_security_policy=content_security_policy,
+                    override=True
+                ) if content_security_policy else None
+            ),
+            custom_headers_behavior=cloudfront.ResponseCustomHeadersBehavior(
+                custom_headers=[
+                    cloudfront.ResponseCustomHeader(
+                        header="Permissions-Policy",
+                        value="camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+                        override=True
+                    )
+                ]
+            )
+        )
+
+
         # Create CloudFront distribution
         distribution = cloudfront.Distribution(
             self,
@@ -83,7 +120,8 @@ class StaticSiteStack(Stack):
             default_behavior=cloudfront.BehaviorOptions(
                 origin=origins.S3BucketOrigin(bucket, origin_access_control_id=oac.origin_access_control_id),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-                cache_policy=cloudfront.CachePolicy.CACHING_DISABLED
+                cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+                response_headers_policy=security_headers
             ),
             error_responses=[
                 cloudfront.ErrorResponse(
