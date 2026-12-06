@@ -22,6 +22,7 @@ services:
       interval: 5s
       retries: 5
 
+
   db-init:
     container_name: db-init
     image: postgres:18-alpine
@@ -76,7 +77,44 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+
+
+  whymighta-bot:
+    container_name: whymighta-bot
+    image: ghcr.io/jothamteshome/whymighta-bot:latest
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      - ENV=production
+      - AWS_REGION=us-east-1
+      - DB_USERNAME=${WHYMIGHTA_BOT_DB_USERNAME}
+      - DB_PASSWORD=${WHYMIGHTA_BOT_DB_PASSWORD}
+      - DB_HOST=${WHYMIGHTA_BOT_DB_HOST}
+      - DB_PORT=${WHYMIGHTA_BOT_DB_PORT}
+      - DB_DATABASE=${WHYMIGHTA_BOT_DB_DATABASE}
+      - OPENAI_API_KEY=${WHYMIGHTA_BOT_OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${WHYMIGHTA_BOT_ANTHROPIC_API_KEY}
+      - OPENAI_MODEL=${WHYMIGHTA_BOT_OPENAI_MODEL}
+      - ANTHROPIC_MODEL=${WHYMIGHTA_BOT_ANTHROPIC_MODEL}
+      - WEATHER_API_KEY=${WHYMIGHTA_BOT_WEATHER_API_KEY}
+      - DISCORD_TOKEN=${WHYMIGHTA_BOT_DISCORD_TOKEN}
+      - MINECRAFT_API_TOKEN=${WHYMIGHTA_BOT_MINECRAFT_API_TOKEN}
+      - MINECRAFT_API_URL=${WHYMIGHTA_BOT_MINECRAFT_API_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
   
+
   nginx:
     container_name: nginx
     image: nginx:alpine
