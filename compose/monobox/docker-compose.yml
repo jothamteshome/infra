@@ -50,6 +50,28 @@ services:
         psql -h postgres -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"$WHYMIGHTA_BOT_DB_DATABASE\" OWNER TO \"$WHYMIGHTA_BOT_DB_USERNAME\";" || true
 
 
+  watch-together:
+    container_name: watch-together
+    image: ghcr.io/jothamteshome/watch-together-backend:latest
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      - BACKEND_PORT=${WATCH_TOGETHER_BACKEND_PORT}
+      - YOUTUBE_API_KEY=${WATCH_TOGETHER_YOUTUBE_API_KEY}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${WATCH_TOGETHER_BACKEND_PORT}/health"]
+      interval: 5s
+      retries: 5
+
+
   whymighta-api:
     container_name: whymighta-api
     image: ghcr.io/jothamteshome/whymighta-api:latest
