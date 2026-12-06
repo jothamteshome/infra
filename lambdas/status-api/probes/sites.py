@@ -9,6 +9,7 @@ STATIC_SITES = [
 
 APIS = [
     ("watch-together", "https://api.watch-together.whymighta.net/health"),
+    ("whymighta-api",  "https://api.whymighta.net/health"),
 ]
 
 
