@@ -116,7 +116,6 @@ services:
         max-file: "3"
     environment:
       - ENV=production
-      - AWS_REGION=us-east-1
       - DB_USERNAME=${WHYMIGHTA_BOT_DB_USERNAME}
       - DB_PASSWORD=${WHYMIGHTA_BOT_DB_PASSWORD}
       - DB_HOST=${WHYMIGHTA_BOT_DB_HOST}

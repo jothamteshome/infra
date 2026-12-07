@@ -19,10 +19,14 @@ DOCKER_STATS_CMD = (
     "'{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}|{{.MemPerc}}|{{.NetIO}}|{{.BlockIO}}'"
 )
 
+# Also reads each container's memory.peak
 DOCKER_INSPECT_CMD = (
-    "docker ps --format '{{.Names}}' | "
-    "xargs docker inspect --format "
-    "'{{.Name}}|{{.State.StartedAt}}|{{.RestartCount}}'"
+    "docker ps -q --no-trunc | while read -r id; do "
+    "info=$(docker inspect --format '{{.Name}}|{{.State.StartedAt}}|{{.RestartCount}}' \"$id\"); "
+    "peak=$(cat /sys/fs/cgroup/system.slice/docker-$id.scope/memory.peak "
+    "/sys/fs/cgroup/docker/$id/memory.peak 2>/dev/null | head -n 1); "
+    "echo \"$info|$peak\"; "
+    "done"
 )
 
 DOCKER_PS_CMD = "docker ps -a --format '{{.Names}}|{{.Status}}'"
@@ -135,13 +139,22 @@ def _parse_stats_output(raw: str) -> dict:
 
     return stats
 
+def _format_bytes(n: int) -> str:
+    """Formats a byte count the way docker stats does, e.g. 45.3MiB"""
+    for unit in ("B", "KiB", "MiB"):
+        if n < 1024:
+            return f"{n:.1f}{unit}" if unit != "B" else f"{n}B"
+        n /= 1024
+    return f"{n:.2f}GiB"
+
+
 def _merge_inspect(containers: dict, raw: str) -> None:
     for line in raw.strip().splitlines():
         parts = line.split("|")
-        if len(parts) != 3:
+        if len(parts) != 4:
             continue
 
-        name, started_at, restart_count = parts
+        name, started_at, restart_count, peak = parts
         name = name.strip().lstrip("/")
 
         if name not in containers:
@@ -149,6 +162,10 @@ def _merge_inspect(containers: dict, raw: str) -> None:
 
         containers[name]["started_at"]     = started_at.strip()
         containers[name]["restart_count"]  = int(restart_count.strip())
+
+        # Highest memory use since started_at.
+        peak = peak.strip()
+        containers[name]["memory_peak"] = _format_bytes(int(peak)) if peak.isdigit() else None
 
 
 def _merge_ps(containers: dict, raw: str) -> None:

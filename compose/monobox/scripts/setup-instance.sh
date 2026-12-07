@@ -51,8 +51,9 @@ else
 fi
 
 
-# Set up certbot auto-renewal cron if not already present
-(crontab -l 2>/dev/null | grep -v certbot; echo "0 3 * * * docker stop nginx && certbot renew --quiet ; docker start nginx") | crontab -
+# Set up certbot auto-renewal cron. Only runs when certificate is due so nginx 
+# stops for a renewal instead of every night
+(crontab -l 2>/dev/null | grep -v certbot; echo "0 3 * * * certbot renew --quiet --pre-hook 'docker stop nginx' --post-hook 'docker start nginx'") | crontab -
 echo "Certbot renewal cron set"
 
 # Set up DB backup cron if not already present
