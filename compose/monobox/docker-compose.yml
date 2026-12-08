@@ -23,8 +23,8 @@ services:
       retries: 5
 
 
-  db-init:
-    container_name: db-init
+  db-provision:
+    container_name: db-provision
     image: postgres:18-alpine
     restart: "no"
     deploy:
@@ -40,14 +40,18 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      - PGHOST=postgres
+      - PGUSER=${POSTGRES_USER}
       - PGPASSWORD=${POSTGRES_PASSWORD}
-    entrypoint: ["/bin/sh", "-c"]
+      - PGDATABASE=postgres
+    volumes:
+      - ./postgres:/postgres:ro
+    entrypoint: ["sh", "/postgres/provision.sh"]
     command:
-      - |
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "CREATE USER \"$WHYMIGHTA_BOT_DB_USERNAME\" WITH PASSWORD '$WHYMIGHTA_BOT_DB_PASSWORD';" || true
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE \"$WHYMIGHTA_BOT_DB_DATABASE\" OWNER \"$WHYMIGHTA_BOT_DB_USERNAME\";" || true
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "GRANT ALL PRIVILEGES ON DATABASE \"$WHYMIGHTA_BOT_DB_DATABASE\" TO \"$WHYMIGHTA_BOT_DB_USERNAME\";" || true
-        psql -h postgres -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"$WHYMIGHTA_BOT_DB_DATABASE\" OWNER TO \"$WHYMIGHTA_BOT_DB_USERNAME\";" || true
+      # whymighta-bot
+      - ${WHYMIGHTA_BOT_DB_USERNAME}
+      - ${WHYMIGHTA_BOT_DB_DATABASE}
+      - ${WHYMIGHTA_BOT_DB_PASSWORD}
 
 
   watch-together:
@@ -132,7 +136,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      db-init:
+      db-provision:
         condition: service_completed_successfully
   
 
