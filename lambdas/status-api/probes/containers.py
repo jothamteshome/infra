@@ -8,7 +8,7 @@ INSTANCES = {
 }
 REGION = "us-east-1"
 
-EXCLUDED_CONTAINERS = {"db-init"}
+EXCLUDED_CONTAINERS = {"db-provision"}
 
 # How long to wait for the SSM command to complete before giving up
 SSM_POLL_INTERVAL_S = 1
