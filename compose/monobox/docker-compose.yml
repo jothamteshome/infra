@@ -12,6 +12,11 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -67,6 +72,10 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       - BACKEND_PORT=${WATCH_TOGETHER_BACKEND_PORT}
       - YOUTUBE_API_KEY=${WATCH_TOGETHER_YOUTUBE_API_KEY}
@@ -89,6 +98,10 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       - ENV=production
       - DATA_DIR=/data
@@ -118,6 +131,10 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       - ENV=production
       - DB_USERNAME=${WHYMIGHTA_BOT_DB_USERNAME}
@@ -153,6 +170,11 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    read_only: true
+    tmpfs: [/var/cache/nginx, /run]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
     ports:
       - "80:80"
       - "443:443"
